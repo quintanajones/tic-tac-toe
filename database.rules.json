@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "games": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.child('x').val() === auth.uid && !newData.child('o').exists()) || (data.exists() && newData.exists() && !data.child('o').exists() && data.child('x').val() !== auth.uid && newData.child('o').val() === auth.uid && newData.child('board').val() === data.child('board').val() && newData.child('turn').val() === data.child('turn').val() && newData.child('winner').val() === data.child('winner').val()) || (data.exists() && newData.exists() && data.child('o').exists() && (data.child('x').val() === auth.uid || data.child('o').val() === auth.uid) && (newData.child('board').val() === data.child('board').val() || data.child('winner').val() !== '-' || (data.child('turn').val() === 'X' && data.child('x').val() === auth.uid) || (data.child('turn').val() === 'O' && data.child('o').val() === auth.uid))))",
+        ".validate": "$code.matches(/^[A-Z0-9]{4}$/) && newData.hasChildren(['x', 'board', 'turn', 'starter', 'winner', 'line', 'score', 'round', 'updatedAt'])",
+        "x": { ".validate": "newData.isString() && newData.val().length < 128 && (!data.exists() || newData.val() === data.val())" },
+        "o": { ".validate": "newData.isString() && newData.val().length < 128 && (!data.exists() || newData.val() === data.val())" },
+        "board": { ".validate": "newData.isString() && newData.val().matches(/^[-XO]{9}$/)" },
+        "turn": { ".validate": "newData.isString() && newData.val().matches(/^[XO]$/)" },
+        "starter": { ".validate": "newData.isString() && newData.val().matches(/^[XO]$/)" },
+        "winner": { ".validate": "newData.isString() && newData.val().matches(/^(X|O|draw|-)$/)" },
+        "line": { ".validate": "newData.isString() && newData.val().matches(/^([0-8]{3}|-)$/)" },
+        "score": {
+          ".validate": "newData.hasChildren(['X', 'O', 'draw'])",
+          "X": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "O": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "draw": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "$other": { ".validate": false }
+        },
+        "round": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

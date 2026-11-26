@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Graph Paper Tic Tac Toe</title>
+<meta name="description" content="Tic tac toe on graph paper. Play a friend online with a 4-letter code, or pass the phone around.">
+<meta name="theme-color" content="#f4f7fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1828" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tic Tac Toe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one column on graph paper; the board is the page, everything else is a margin note around it. */
+:root {
+  --paper: #f4f7fb;
+  --grid: #dde6f1;
+  --surface: #ffffff;
+  --line: #c6d3e4;
+  --ink: #1b2838;
+  --muted: #5a6a80;
+  --x: #cf3f29;
+  --o: #2a5fc8;
+  --focus: #2a5fc8;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0e1828; --grid: #19283e; --surface: #142238; --line: #2a3d59;
+    --ink: #e5ecf6; --muted: #93a4bc; --x: #ff7b63; --o: #80b1ff; --focus: #80b1ff;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.wrap {
+  max-width: 460px;
+  margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.stack { display: flex; flex-direction: column; gap: 18px; }
+h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(30px, 8vw, 40px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 .x { color: var(--x); }
+h1 .o { color: var(--o); }
+.lede { margin: 8px 0 0; color: var(--muted); }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 19px; margin: 0; }
+.eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row > * { min-width: 0; }
+.divider { border-top: 1px solid var(--line); padding-top: 14px; }
+
+button, input { font: inherit; color: inherit; }
+.btn {
+  appearance: none;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:not(:disabled):hover { filter: brightness(1.12); }
+.btn.ghost:not(:disabled):hover { border-color: var(--ink); filter: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.code-input {
+  flex: 1 1 120px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 16px;
+}
+.note { margin: 0; font-size: 13px; color: var(--muted); }
+.note.err { color: var(--x); }
+.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; display: grid; gap: 4px; }
+
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.18em;
+  background: var(--surface); border: 1px dashed var(--line); border-radius: 8px;
+  padding: 6px 6px 6px 12px;
+}
+.chip #codeText { user-select: all; }
+.chip button { letter-spacing: normal; font-family: var(--font-body); padding: 4px 10px; font-size: 13px; }
+
+.players { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
+.player {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface);
+  min-width: 0;
+  transition: border-color .2s, box-shadow .2s;
+}
+.player.right { text-align: right; align-items: flex-end; }
+.player .who { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.player .mark { font-family: var(--font-display); font-weight: 800; font-size: 22px; line-height: 1; }
+.player.px .mark { color: var(--x); }
+.player.po .mark { color: var(--o); }
+.player .wins { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.player.active.px { border-color: var(--x); box-shadow: 0 0 0 1px var(--x); }
+.player.active.po { border-color: var(--o); box-shadow: 0 0 0 1px var(--o); }
+.draws { align-self: center; text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.status { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0; min-height: 1.4em; text-wrap: balance; }
+.status small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.board-wrap { position: relative; width: 100%; max-width: 420px; aspect-ratio: 1; margin: 0 auto; }
+.board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
+.cell { appearance: none; background: transparent; border: 0; padding: 6%; cursor: pointer; position: relative; touch-action: manipulation; }
+.cell:nth-child(-n+6) { border-bottom: 3px solid var(--ink); }
+.cell:not(:nth-child(3n)) { border-right: 3px solid var(--ink); }
+.cell:disabled { cursor: default; }
+.cell svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.m { fill: none; stroke-width: 9; stroke-linecap: round; }
+.m.x { stroke: var(--x); }
+.m.o { stroke: var(--o); }
+.hint-mark { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .15s; }
+@media (hover: hover) { .cell:not(:disabled):hover .hint-mark { opacity: .22; } }
+.fresh .m { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .32s ease-out forwards; }
+.fresh .m.x2 { animation-delay: .16s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.winline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.winline line { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .45s .2s ease-out forwards; }
+.winline line.still { animation: none; stroke-dashoffset: 0; }
+
+.actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh .m, .winline line { animation: none; stroke-dashoffset: 0; }
+  .player { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1><span class="x">Tic</span> Tac <span class="o">Toe</span></h1>
+    <p class="lede">Three in a row on graph paper. Play a friend online or pass the phone around.</p>
+  </header>
+
+  <section id="lobby" class="panel" aria-labelledby="online-h">
+    <h2 id="online-h">Play a friend online</h2>
+    <div class="row">
+      <button id="newBtn" class="btn" type="button" disabled>Start a new game</button>
+    </div>
+    <form id="joinForm" class="row" autocomplete="off">
+      <label class="eyebrow" for="joinCode" style="flex-basis:100%">Have a code?</label>
+      <input id="joinCode" class="code-input" maxlength="4" placeholder="K7QM" autocapitalize="characters" spellcheck="false" aria-describedby="onlineNote">
+      <button id="joinBtn" class="btn ghost" type="submit" disabled>Join game</button>
+    </form>
+    <p id="onlineNote" class="note">Connecting…</p>
+    <ol class="steps">
+      <li>Start a game and you play X.</li>
+      <li>Send your friend the invite link, or tell them the 4-letter code.</li>
+      <li>They open it and play O. Moves show up live for both of you.</li>
+    </ol>
+    <div class="row divider">
+      <button id="localBtn" class="btn ghost" type="button">Play on this device</button>
+      <span class="note">Two players take turns on one screen. Works offline.</span>
+    </div>
+    <div id="installRow" class="row divider" hidden>
+      <button id="installBtn" class="btn ghost" type="button" hidden>Install app</button>
+      <span id="installNote" class="note"></span>
+    </div>
+  </section>
+
+  <section id="play" hidden aria-live="polite">
+    <div class="stack">
+      <div class="bar">
+        <button id="leaveBtn" class="btn ghost" type="button">← Leave game</button>
+        <span id="codeChip" class="chip" hidden><span id="codeText">----</span><button id="shareBtn" class="btn ghost" type="button">Invite</button></span>
+      </div>
+
+      <div class="players">
+        <div id="pX" class="player px"><span class="mark">X</span><span class="who" id="nameX">Player X</span><span class="wins" id="winsX">0 wins</span></div>
+        <div class="draws" id="draws">0<br>draws</div>
+        <div id="pO" class="player po right"><span class="mark">O</span><span class="who" id="nameO">Player O</span><span class="wins" id="winsO">0 wins</span></div>
+      </div>
+
+      <p id="status" class="status">Loading game…</p>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="Tic tac toe board"></div>
+        <svg id="winline" class="winline" viewBox="0 0 300 300" aria-hidden="true"></svg>
+      </div>
+
+      <div class="actions">
+        <button id="againBtn" class="btn" type="button" hidden>Play again</button>
+      </div>
+      <p id="playNote" class="note" style="text-align:center"></p>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
