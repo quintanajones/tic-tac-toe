@@ -1,7 +1,7 @@
 // Offline support: keeps the app's own files, the fonts and the Firebase
 // libraries cached so one-device play works with no connection.
 // Bump CACHE when you change any app file.
-const CACHE = "ttt-v1";
+const CACHE = "ttt-v2";
 const SHELL = [
   "./",
   "index.html",
